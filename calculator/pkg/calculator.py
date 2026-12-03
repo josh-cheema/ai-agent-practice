@@ -1,6 +1,12 @@
 # calculator/pkg/calculator.py
 
+import math
+import re
 from collections.abc import Callable
+
+# Optional leading minus, digits with an optional decimal point (".5" and "5."
+# allowed), optional exponent. Rejects "nan", "inf", leading "+", underscores.
+NUMBER_PATTERN = re.compile(r"-?([0-9]+\.?[0-9]*|\.[0-9]+)([eE][+-]?[0-9]+)?")
 
 
 class Calculator:
@@ -38,10 +44,12 @@ class Calculator:
                     self._apply_operator(operators, values)
                 operators.append(token)
             else:
-                try:
-                    values.append(float(token))
-                except ValueError:
+                if not NUMBER_PATTERN.fullmatch(token):
                     raise ValueError(f"invalid token: {token}")
+                value = float(token)
+                if not math.isfinite(value):
+                    raise ValueError(f"number out of range: {token}")
+                values.append(value)
 
         while operators:
             self._apply_operator(operators, values)
@@ -61,7 +69,10 @@ class Calculator:
 
         b = values.pop()
         a = values.pop()
-        values.append(self.operators[operator](a, b))
+        result = self.operators[operator](a, b)
+        if not math.isfinite(result):
+            raise ValueError("result is not a finite number")
+        values.append(result)
 
 
 if __name__ == "__main__":
